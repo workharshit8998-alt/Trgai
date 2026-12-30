@@ -27,16 +27,16 @@ export default async function handler(req) {
       const token=env('QSTASH_TOKEN'), worker=env('TASK_WORKER_SECRET'), app=env('APP_URL');
       if(!token||!worker||!app||!env('UPSTASH_REDIS_REST_URL')||!env('UPSTASH_REDIS_REST_TOKEN')) return reply(503,{error:'Configure Upstash Redis, QSTASH_TOKEN, TASK_WORKER_SECRET and APP_URL in Vercel first.'});
       const id=crypto.randomUUID(), task={id,owner,prompt,baseUrl,model,secret:await seal(apiKey),status:'queued',createdAt:Date.now()};
-      await redis(['SET','trg:task:'+id,JSON.stringify(task),'EX',604800]);
-      await redis(['SADD','trg:owner:'+owner,id]); await redis(['EXPIRE','trg:owner:'+owner,604800]);
+      await redis(['SET','trgai:task:'+id,JSON.stringify(task),'EX',604800]);
+      await redis(['SADD','trgai:owner:'+owner,id]); await redis(['EXPIRE','trgai:owner:'+owner,604800]);
       const url=app.replace(/\/$/,'')+'/api/task-worker';
       const q=await fetch('https://qstash.upstash.io/v2/publish/'+encodeURIComponent(url),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-x-task-secret':worker},body:JSON.stringify({taskId:id})});
       if(!q.ok) return reply(502,{error:'Queue service rejected the task: '+(await q.text()).slice(0,200)});
       return reply(202,{ok:true,id});
     }
     if(b.action==='list') {
-      const ids=await redis(['SMEMBERS','trg:owner:'+owner])||[], tasks=[];
-      for(const id of ids.slice(-40)){const raw=await redis(['GET','trg:task:'+id]);if(raw){const t=JSON.parse(raw);tasks.push({id:t.id,status:t.status,prompt:t.prompt,model:t.model,result:t.result||'',error:t.error||'',createdAt:t.createdAt});}}
+      const ids=await redis(['SMEMBERS','trgai:owner:'+owner])||[], tasks=[];
+      for(const id of ids.slice(-40)){const raw=await redis(['GET','trgai:task:'+id]);if(raw){const t=JSON.parse(raw);tasks.push({id:t.id,status:t.status,prompt:t.prompt,model:t.model,result:t.result||'',error:t.error||'',createdAt:t.createdAt});}}
       tasks.sort((a,b)=>b.createdAt-a.createdAt); return reply(200,{tasks});
     }
     return reply(400,{error:'Unknown action'});
