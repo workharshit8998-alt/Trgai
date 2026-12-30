@@ -18,7 +18,7 @@ export default async function handler(req) {
   if(!env('TASK_WORKER_SECRET')||req.headers.get('x-task-secret')!==env('TASK_WORKER_SECRET')) return json(401,{error:'Unauthorized'});
   try {
     const {taskId}=await req.json(); if(!taskId) return json(400,{error:'Missing task id'});
-    const key='trg:task:'+taskId, raw=await redis(['GET',key]); taskKey=key; if(!raw) return json(404,{error:'Task expired'});
+    const key='trgai:task:'+taskId, raw=await redis(['GET',key]); taskKey=key; if(!raw) return json(404,{error:'Task expired'});
     task=JSON.parse(raw); if(task.status==='completed') return json(200,{ok:true});
     task.status='running'; await redis(['SET',key,JSON.stringify(task),'EX',604800]);
     const apiKey=await unseal(task.secret);
