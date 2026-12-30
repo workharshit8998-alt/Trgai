@@ -24,11 +24,11 @@ export default async function handler(req) {
     if(b.action==='create') {
       const prompt=String(b.prompt||'').trim(), baseUrl=String(b.baseUrl||'').replace(/\/+$/,''), model=String(b.model||''), apiKey=String(b.apiKey||'');
       if(!prompt||prompt.length>30000||!/^https:\/\//i.test(baseUrl)||!model||!apiKey) return reply(400,{error:'Prompt, HTTPS base URL, model and API key are required'});
+      const token=env('QSTASH_TOKEN'), worker=env('TASK_WORKER_SECRET'), app=env('APP_URL');
+      if(!token||!worker||!app||!env('UPSTASH_REDIS_REST_URL')||!env('UPSTASH_REDIS_REST_TOKEN')) return reply(503,{error:'Configure Upstash Redis, QSTASH_TOKEN, TASK_WORKER_SECRET and APP_URL in Vercel first.'});
       const id=crypto.randomUUID(), task={id,owner,prompt,baseUrl,model,secret:await seal(apiKey),status:'queued',createdAt:Date.now()};
       await redis(['SET','trg:task:'+id,JSON.stringify(task),'EX',604800]);
       await redis(['SADD','trg:owner:'+owner,id]); await redis(['EXPIRE','trg:owner:'+owner,604800]);
-      const token=env('QSTASH_TOKEN'), worker=env('TASK_WORKER_SECRET'), app=env('APP_URL');
-      if(!token||!worker||!app) return reply(503,{error:'Set QSTASH_TOKEN, TASK_WORKER_SECRET and APP_URL in Vercel.'});
       const url=app.replace(/\/$/,'')+'/api/task-worker';
       const q=await fetch('https://qstash.upstash.io/v2/publish/'+encodeURIComponent(url),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-x-task-secret':worker},body:JSON.stringify({taskId:id})});
       if(!q.ok) return reply(502,{error:'Queue service rejected the task: '+(await q.text()).slice(0,200)});
