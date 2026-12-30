@@ -1,0 +1,25 @@
+# TRG AI Workspace (Fixed)
+
+## What was fixed
+1. **CORS Proxy (`api/chat.js`)** — Routes API requests through `/api/chat` on your own Vercel origin so browsers never block OpenAI-compatible APIs (Coarena, DeepSeek, etc.) with CORS errors. Automatically falls back to direct `fetch()` when opened locally or if `/api/chat` is unavailable.
+2. **Auto-save typed keys on Save** — Clicking **Save** now automatically saves any API keys typed in the input boxes (even if you forgot to click **+ Add**).
+3. **Key sanitizer** — Automatically strips accidental quotes and `<angle brackets>` around pasted keys (e.g. `<coa_...>` becomes `coa_...`).
+4. **Custom Base URL normalizer** — Strips trailing slashes and accidental `/chat/completions` suffixes automatically.
+5. **Safe model ID splitting** — Fixes `split(':')` bug so custom model IDs containing `:` (e.g. `llama3:8b`) work properly.
+6. **Smarter `Test` button & error display** — Uses safe token limits (`max_completion_tokens` for `o1`/`o3` models, `max_tokens: 5` for others) and displays the exact failure reason right below each key row in Settings.
+7. **Non-streaming JSON fallback** — If a custom OpenAI-compatible endpoint returns plain JSON instead of SSE streaming, the response still renders instead of showing an empty bubble.
+
+## How to deploy to Vercel
+1. Upload/push all files (`index.html`, `manifest.json`, `icon.svg`, `vercel.json`, and the `api/chat.js` folder) to your GitHub repo connected to Vercel (or run `vercel --prod` from this folder).
+2. Open your deployed site → **⚙ Settings**.
+3. Enable **Custom (OpenAI-compatible)**, enter:
+   - **Base URL:** `https://coarena.ai/api/v1`
+   - **Model name:** `deepseek-v4-1-flash-1017`
+   - **API key:** your Coarena key (no brackets or quotes)
+4. Click **Save** and pick your model from the top-left dropdown.
+
+
+## v2 Polish Added
+- **Full Markdown rendering** (`**bold**`, `*italic*`, headings, lists, blockquotes, links, inline code, and fenced code blocks with **Copy** + **Download** buttons).
+- **Real downloadable file cards** (`[[FILE:filename.ext]]...[[/FILE]]`) rendered right inside chat bubbles with **Copy** and **↓ Download** buttons.
+- **Clearer DeepSeek balance error** (`Insufficient balance / credits on this API key` instead of `Rate limited (60s)`).
