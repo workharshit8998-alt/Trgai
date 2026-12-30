@@ -23,3 +23,21 @@
 - **Full Markdown rendering** (`**bold**`, `*italic*`, headings, lists, blockquotes, links, inline code, and fenced code blocks with **Copy** + **Download** buttons).
 - **Real downloadable file cards** (`[[FILE:filename.ext]]...[[/FILE]]`) rendered right inside chat bubbles with **Copy** and **↓ Download** buttons.
 - **Clearer DeepSeek balance error** (`Insufficient balance / credits on this API key` instead of `Rate limited (60s)`).
+
+
+## Background tasks
+
+The Background Tasks panel submits work to a server-side worker. Jobs continue after the browser is closed. Results are retained for seven days in Upstash Redis.
+
+### Required Vercel environment variables
+
+Create an Upstash Redis database and a QStash token, then add:
+
+- `UPSTASH_REDIS_REST_URL` — Redis REST URL.
+- `UPSTASH_REDIS_REST_TOKEN` — Redis REST token.
+- `QSTASH_TOKEN` — QStash token.
+- `TASK_ENCRYPTION_SECRET` — long random secret used to encrypt API keys at rest.
+- `TASK_WORKER_SECRET` — long random secret used to authenticate worker deliveries.
+- `APP_URL` — deployed origin, e.g. `https://trgai.vercel.app` (no trailing slash).
+
+Redeploy after adding the variables. Background mode currently supports DeepSeek, OpenAI, and custom OpenAI-compatible providers. Anthropic and Gemini are not yet supported by the background worker. Provider keys are encrypted before being stored in Redis and removed from task records after completion or failure. This first version provides task polling inside the app; reliable push notifications are a separate follow-up.
