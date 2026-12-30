@@ -2,8 +2,8 @@
 // Caches the app shell for instant loading & offline shell support,
 // and lets notifications display when a reply finishes in the background.
 
-const CACHE_NAME = 'trg-ai-shell-v11';
-const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'trg-ai-shell-v12';
+const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './background.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
