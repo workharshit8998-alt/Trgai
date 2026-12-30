@@ -13,12 +13,13 @@ async function unseal(v) {
   return new TextDecoder().decode(out);
 }
 export default async function handler(req) {
+  let task = null; let taskKey = ''; 
   if(req.method!=='POST') return json(405,{error:'POST only'});
   if(!env('TASK_WORKER_SECRET')||req.headers.get('x-task-secret')!==env('TASK_WORKER_SECRET')) return json(401,{error:'Unauthorized'});
   try {
     const {taskId}=await req.json(); if(!taskId) return json(400,{error:'Missing task id'});
-    const key='trg:task:'+taskId, raw=await redis(['GET',key]); if(!raw) return json(404,{error:'Task expired'});
-    const task=JSON.parse(raw); if(task.status==='completed') return json(200,{ok:true});
+    const key='trg:task:'+taskId, raw=await redis(['GET',key]); taskKey=key; if(!raw) return json(404,{error:'Task expired'});
+    task=JSON.parse(raw); if(task.status==='completed') return json(200,{ok:true});
     task.status='running'; await redis(['SET',key,JSON.stringify(task),'EX',604800]);
     const apiKey=await unseal(task.secret);
     const r=await fetch(task.baseUrl+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},body:JSON.stringify({model:task.model,messages:[{role:'user',content:task.prompt}],stream:false})});
@@ -26,7 +27,7 @@ export default async function handler(req) {
     const data=JSON.parse(text); task.result=data.choices?.[0]?.message?.content||'(Empty model response)'; task.status='completed'; delete task.secret;
     await redis(['SET',key,JSON.stringify(task),'EX',604800]); return json(200,{ok:true});
   } catch(e) {
-    try { const b=await req.clone().json(), key='trg:task:'+b.taskId, raw=await redis(['GET',key]); if(raw){const t=JSON.parse(raw);t.status='failed';t.error=String(e?.message||e).slice(0,600);delete t.secret;await redis(['SET',key,JSON.stringify(t),'EX',604800]);} } catch {}
+    if(task && taskKey){ task.status='failed'; task.error=String(e?.message||e).slice(0,600); delete task.secret; try { await redis(['SET',taskKey,JSON.stringify(task),'EX',604800]); } catch {} }
     return json(500,{error:e?.message||'Worker failed'});
   }
 }
