@@ -190,7 +190,7 @@ input,textarea,select{font-size:16px!important}
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar"><div class="brand"><div class="logo">T</div><div><strong id="brandName">TRG AI</strong><small>Intelligence, simplified</small></div></div><button class="newchat" id="newChat">＋ &nbsp; New conversation</button><div class="side-label">RECENT CHATS</div><div class="history" id="history"></div><div class="side-bottom"><div class="profile"><div class="avatar">T</div><div><b style="font-size:12px">TRG Workspace</b><small>Keys stored locally</small></div></div></div></aside>
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuToggle">☰</button><div class="mobile-brand">TRG AI</div><div class="model-wrap"><button class="model-btn" id="modelBtn"><span class="dot" id="modelDot"></span><span id="modelName">Select model</span>⌄</button><div class="menu" id="modelMenu"></div></div></div><div class="top-actions"><button class="icon-btn" id="exportChat" title="Download chat">⇩</button><button class="icon-btn" id="installBtn" title="Install app" style="display:none">⬇</button><button class="icon-btn" id="pluginsBtn" title="Plugins (GitHub, Vercel, Search)">🧩</button><button class="icon-btn" id="settingsBtn" title="Settings & API keys">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuToggle">☰</button><div class="mobile-brand">TRG AI</div><div class="model-wrap"><button class="model-btn" id="modelBtn"><span class="dot" id="modelDot"></span><span id="modelName">Select model</span>⌄</button><div class="menu" id="modelMenu"></div></div></div><div class="top-actions"><button class="icon-btn" id="bgTasksBtn" title="Background tasks">◷</button><button class="icon-btn" id="exportChat" title="Download chat">⇩</button><button class="icon-btn" id="installBtn" title="Install app" style="display:none">⬇</button><button class="icon-btn" id="pluginsBtn" title="Plugins (GitHub, Vercel, Search)">🧩</button><button class="icon-btn" id="settingsBtn" title="Settings & API keys">⚙</button></div></header>
 <section class="chat" id="chat"><div class="chat-inner"><div class="welcome" id="welcome"><div class="orb">✦</div><h1>What can I help you <span>create?</span></h1><p>Bring your own API keys. Automatic failover across providers.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me build a modern website from scratch."><b>⌘ &nbsp; Build a website</b><small>Create a polished web experience</small></button><button class="suggestion" data-prompt="Help me debug this JavaScript code."><b>⚡ &nbsp; Debug my code</b><small>Find issues and suggest fixes</small></button><button class="suggestion" data-prompt="Give me five creative app ideas I can build."><b>✧ &nbsp; Explore ideas</b><small>Turn a thought into a project</small></button><button class="suggestion" data-prompt="Explain a difficult topic in simple steps."><b>◈ &nbsp; Learn something</b><small>Clear explanations, step by step</small></button></div></div><div class="messages" id="messages"></div></div></section>
 <div class="composer-area"><div class="composer"><div class="attach-preview" id="attachPreview"></div><textarea id="prompt" rows="1" placeholder="Message TRG AI…"></textarea><div class="compose-bottom"><div class="tools"><button class="tool-btn" id="attachBtn" title="Attach files">＋ Attach</button><button class="tool-btn" id="makeFileBtn" title="Create a downloadable demo file">▤ Create file</button><button class="tool-btn" id="webSearchToggle" title="Toggle live web search (requires Tavily key in Plugins)" style="display:none">🌐 Search</button></div><button class="send" id="sendBtn">↑</button></div></div><div class="disclaimer">Keys stay in this browser · Responses stream from your chosen provider · Auto-failover on rate limits</div></div></main></div>
 <input type="file" id="fileInput" multiple hidden><div class="drop-overlay" id="dropOverlay">Drop files to attach</div><div class="toast" id="toast"></div>
@@ -997,8 +997,7 @@ async function renderPlugins(){
       if(!g.token){ghRepos=[];ghRepo='';ghItems=[];renderPlugins();return;}
       saveTok.disabled=true;saveTok.textContent='Loading…';
       try{ghRepos=await ghFetchJson('https://api.github.com/user/repos?sort=updated&per_page=30');toast('Loaded '+ghRepos.length+' repos');}
-      catch(e){toast('GitHub error: '+e.message);}
-      renderPlugins();
+      catch(e){toast('GitHub error: '+e.message);}      renderPlugins();
     };
     const clearTok=document.createElement('button');clearTok.className='mini-btn danger';clearTok.textContent='Clear';
     clearTok.onclick=()=>{g.token='';g.repo='';ghRepos=[];ghRepo='';ghItems=[];saveState();renderPlugins();};
@@ -1166,4 +1165,4 @@ setInterval(()=>{
   }
   renderModelButton();
 },5000);
-</script></body></html>
+</script><script src="./background.js" defer></script></body></html>
