@@ -30,7 +30,7 @@ export default async function handler(req) {
       await redis(['SET','trgai:task:'+id,JSON.stringify(task),'EX',604800]);
       await redis(['SADD','trgai:owner:'+owner,id]); await redis(['EXPIRE','trgai:owner:'+owner,604800]);
       const url=app.replace(/\/$/,'')+'/api/task-worker';
-      const q=await fetch('https://qstash.upstash.io/v2/publish/'+encodeURIComponent(url),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-x-task-secret':worker},body:JSON.stringify({taskId:id})});
+      const q=await fetch('https://qstash-eu-central-1.upstash.io/v2/publish/'+encodeURIComponent(url),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Forward-x-task-secret':worker},body:JSON.stringify({taskId:id})});
       if(!q.ok) return reply(502,{error:'Queue service rejected the task: '+(await q.text()).slice(0,200)});
       return reply(202,{ok:true,id});
     }
