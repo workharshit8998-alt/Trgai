@@ -190,7 +190,7 @@ input,textarea,select{font-size:16px!important}
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar"><div class="brand"><div class="logo">T</div><div><strong id="brandName">TRG AI</strong><small>Intelligence, simplified</small></div></div><button class="newchat" id="newChat">＋ &nbsp; New conversation</button><div class="side-label">RECENT CHATS</div><div class="history" id="history"></div><div class="side-bottom"><div class="profile"><div class="avatar">T</div><div><b style="font-size:12px">TRG Workspace</b><small>Keys stored locally</small></div></div></div></aside>
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuToggle">☰</button><div class="mobile-brand">TRG AI</div><div class="model-wrap"><button class="model-btn" id="modelBtn"><span class="dot" id="modelDot"></span><span id="modelName">Select model</span>⌄</button><div class="menu" id="modelMenu"></div></div></div><div class="top-actions"><button class="icon-btn" id="bgTasksBtn" title="Background tasks">◷</button><button class="icon-btn" id="exportChat" title="Download chat">⇩</button><button class="icon-btn" id="installBtn" title="Install app" style="display:none">⬇</button><button class="icon-btn" id="pluginsBtn" title="Plugins (GitHub, Vercel, Search)">🧩</button><button class="icon-btn" id="settingsBtn" title="Settings & API keys">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuToggle">☰</button><div class="mobile-brand">TRG AI</div><div class="model-wrap"><button class="model-btn" id="modelBtn"><span class="dot" id="modelDot"></span><span id="modelName">Select model</span>⌄</button><div class="menu" id="modelMenu"></div></div></div><div class="top-actions"><button class="icon-btn" id="bgTasksBtn" title="Background tasks">◷</button><button class="icon-btn" id="exportChat" title="Download chat">⇩</button><button class="icon-btn" id="installBtn" title="Install app" style="display:none">⬇</button><button class="icon-btn" id="accountBtn" title="Account, cloud sync and memory">👤</button><button class="icon-btn" id="pluginsBtn" title="Plugins (GitHub, Vercel, Search)">🧩</button><button class="icon-btn" id="settingsBtn" title="Settings & API keys">⚙</button></div></header>
 <section class="chat" id="chat"><div class="chat-inner"><div class="welcome" id="welcome"><div class="orb">✦</div><h1>What can I help you <span>create?</span></h1><p>Bring your own API keys. Automatic failover across providers.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me build a modern website from scratch."><b>⌘ &nbsp; Build a website</b><small>Create a polished web experience</small></button><button class="suggestion" data-prompt="Help me debug this JavaScript code."><b>⚡ &nbsp; Debug my code</b><small>Find issues and suggest fixes</small></button><button class="suggestion" data-prompt="Give me five creative app ideas I can build."><b>✧ &nbsp; Explore ideas</b><small>Turn a thought into a project</small></button><button class="suggestion" data-prompt="Explain a difficult topic in simple steps."><b>◈ &nbsp; Learn something</b><small>Clear explanations, step by step</small></button></div></div><div class="messages" id="messages"></div></div></section>
 <div class="composer-area"><div class="composer"><div class="attach-preview" id="attachPreview"></div><textarea id="prompt" rows="1" placeholder="Message TRG AI…"></textarea><div class="compose-bottom"><div class="tools"><button class="tool-btn" id="attachBtn" title="Attach files">＋ Attach</button><button class="tool-btn" id="makeFileBtn" title="Create a downloadable demo file">▤ Create file</button><button class="tool-btn" id="webSearchToggle" title="Toggle live web search (requires Tavily key in Plugins)" style="display:none">🌐 Search</button></div><button class="send" id="sendBtn">↑</button></div></div><div class="disclaimer">Keys stay in this browser · Responses stream from your chosen provider · Auto-failover on rate limits</div></div></main></div>
 <input type="file" id="fileInput" multiple hidden><div class="drop-overlay" id="dropOverlay">Drop files to attach</div><div class="toast" id="toast"></div>
@@ -217,6 +217,27 @@ input,textarea,select{font-size:16px!important}
 <div id="plugBody"></div>
 <div class="modal-actions"><button class="primary" id="closePlugins">Done</button></div>
 </div></div>
+<div class="modal-back" id="accountModal"><div class="modal">
+<h2>TRG AI Account</h2><p id="accountStatus">Sign in to sync your chats, preferences and memories across devices.</p>
+<div id="authFields">
+<div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
+<div class="modal-actions"><button class="secondary" id="signUpBtn">Create account</button><button class="primary" id="signInBtn">Sign in</button></div>
+<div class="field"><button class="secondary" id="resetPasswordBtn">Send password reset email</button></div>
+</div>
+<div id="signedInPanel" style="display:none">
+<div class="field"><label>Signed-in account</label><input id="accountEmail" readonly></div>
+<div class="modal-actions"><button class="secondary" id="memoryBtn">Manage memory</button><button class="primary" id="signOutBtn">Sign out</button></div>
+</div>
+<div class="modal-actions"><button class="secondary" id="closeAccount">Close</button></div>
+</div></div>
+<div class="modal-back" id="memoryModal"><div class="modal">
+<h2>TRG AI Memory</h2><p>Save useful preferences and facts for future chats. Memory is private to your signed-in account and can be edited or deleted here.</p>
+<div class="field"><label>New memory</label><input id="memoryInput" maxlength="500" placeholder="Example: I prefer concise step-by-step answers"></div>
+<div class="modal-actions"><button class="secondary" id="closeMemory">Close</button><button class="primary" id="addMemoryBtn">Save memory</button></div>
+<div id="memoryList"></div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4"></script>
 <script>
 /* === Inline PWA manifest + icon (no separate files needed) === */
 (function(){
@@ -266,13 +287,13 @@ function isCustomPid(pid){return pid==='custom'||state.customProviders.some(c=>c
 function getProviderObj(pid){if(state.providers[pid])return state.providers[pid];return state.customProviders.find(c=>c.id===pid)||null;}
 function getProviderLabel(pid){if(PROVIDER_DEFS[pid]&&pid!=='custom')return PROVIDER_DEFS[pid].label;const cp=state.customProviders.find(c=>c.id===pid);return cp?.label||'Custom';}
 function allProviderIds(){return[...Object.keys(state.providers),...state.customProviders.map(c=>c.id)];}
-function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}}
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}if(typeof queueCloudSync==='function')queueCloudSync();}
 let state=loadState();
 const CHAT_STORAGE_KEY='trg-ai-chats-v1';
 const ACTIVE_CHAT_KEY='trg-ai-active-chat-v1';
 let pending=[],busy=false,chatLog=[],snapshots=[],activeChatId=null;
 function loadChats(){try{const raw=localStorage.getItem(CHAT_STORAGE_KEY);const arr=raw?JSON.parse(raw):[];return Array.isArray(arr)?arr:[];}catch{return[];}}
-function saveChats(){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(snapshots.slice(0,50)));if(activeChatId)localStorage.setItem(ACTIVE_CHAT_KEY,activeChatId);else localStorage.removeItem(ACTIVE_CHAT_KEY);}catch{toast('Storage full — delete an old chat');}}
+function saveChats(){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(snapshots.slice(0,50)));if(activeChatId)localStorage.setItem(ACTIVE_CHAT_KEY,activeChatId);else localStorage.removeItem(ACTIVE_CHAT_KEY);}catch{toast('Storage full — delete an old chat');}if(typeof queueCloudSync==='function')queueCloudSync();}
 function chatTitleFromLog(log){const first=log.find(x=>x.role==='user')?.text||'New conversation';return first.replace(/\s+/g,' ').trim().slice(0,48)||'New conversation';}
 function syncCurrentChat(){
   if(!chatLog.length)return;
@@ -1124,6 +1145,115 @@ $('#pluginsBtn').onclick=()=>{renderPlugins();$('#pluginsModal').classList.add('
 $('#closePlugins').onclick=()=>$('#pluginsModal').classList.remove('show');
 $$('#pluginsModal .plug-tab').forEach(b=>b.onclick=()=>{plugTab=b.dataset.tab;renderPlugins();});
 
+
+
+/* === Account, cloud sync and editable memory === */
+const SUPABASE_URL='https://aektyvtrglckfllfchpv.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ajsD4quvQhd5RW1wd-e7-g_yBVQscnZ';
+let supabaseClient=null,accountUser=null,cloudTimer=null,cloudLoading=false,memories=[];
+try{if(window.supabase?.createClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});}catch(e){console.warn('Account service unavailable',e);}
+function cloudSafeState(){
+  const safe=clone(state);
+  for(const p of Object.values(safe.providers||{}))p.keys=[];
+  for(const p of (safe.customProviders||[]))p.keys=[];
+  if(safe.plugins){if(safe.plugins.github)safe.plugins.github.token='';if(safe.plugins.vercel)safe.plugins.vercel.token='';if(safe.plugins.search)safe.plugins.search.token='';}
+  return safe;
+}
+function mergeCloudState(remote){
+  if(!remote||typeof remote!=='object')return;
+  const local=clone(state),safe=clone(remote);
+  for(const pid of Object.keys(safe.providers||{})){
+    safe.providers[pid]={...(safe.providers[pid]||{}),keys:local.providers?.[pid]?.keys||[]};
+  }
+  for(const p of (safe.customProviders||[])){
+    const prior=local.customProviders?.find(x=>x.id===p.id);p.keys=prior?.keys||[];
+  }
+  safe.plugins={...(safe.plugins||{})};
+  for(const id of ['github','vercel','search'])safe.plugins[id]={...(safe.plugins[id]||{}),token:local.plugins?.[id]?.token||''};
+  state={...state,...safe};saveStateLocalOnly();
+}
+function saveStateLocalOnly(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}}
+function queueCloudSync(){
+  if(!accountUser||cloudLoading)return;
+  clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloudWorkspace,900);
+}
+async function pushCloudWorkspace(){
+  if(!supabaseClient||!accountUser||cloudLoading)return;
+  const payload={user_id:accountUser.id,state:cloudSafeState(),chats:snapshots.slice(0,50),memories,updated_at:new Date().toISOString()};
+  const {error}=await supabaseClient.from('user_workspace').upsert(payload,{onConflict:'user_id'});
+  if(error)console.warn('Cloud sync failed',error.message);
+}
+async function pullCloudWorkspace(){
+  if(!supabaseClient||!accountUser)return;
+  cloudLoading=true;
+  try{
+    const {data,error}=await supabaseClient.from('user_workspace').select('state,chats,memories').eq('user_id',accountUser.id).maybeSingle();
+    if(error)throw error;
+    if(data){
+      mergeCloudState(data.state||{});
+      if(Array.isArray(data.chats)){snapshots=data.chats.slice(0,50);saveChatsLocalOnly();renderHistory();}
+      if(Array.isArray(data.memories))memories=data.memories;
+      renderMemoryList();
+    }else await pushCloudWorkspace();
+  }catch(e){toast('Cloud sync issue: '+e.message);}
+  finally{cloudLoading=false;}
+}
+function saveChatsLocalOnly(){try{localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify(snapshots.slice(0,50)));}catch{}}
+function renderAccount(){
+  const signed=!!accountUser;
+  $('#authFields').style.display=signed?'none':'block';
+  $('#signedInPanel').style.display=signed?'block':'none';
+  $('#accountStatus').textContent=signed?'Cloud sync is connected. API keys and plugin tokens stay on this device only.':'Create an account or sign in to sync chats, settings and memory across devices.';
+  if(signed)$('#accountEmail').value=accountUser.email||'Signed in';
+}
+async function authAction(kind){
+  if(!supabaseClient){toast('Account service is not available. Check your connection.');return;}
+  const email=$('#authEmail').value.trim(),password=$('#authPassword').value;
+  if(!email){toast('Enter your email');return;}
+  try{
+    let result;
+    if(kind==='signup'){
+      if(password.length<8){toast('Use a password with at least 8 characters');return;}
+      result=await supabaseClient.auth.signUp({email,password});
+    }else if(kind==='signin'){
+      result=await supabaseClient.auth.signInWithPassword({email,password});
+    }else{
+      result=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    }
+    if(result.error)throw result.error;
+    if(kind==='signup'&&!result.data?.session)toast('Account created. Check your email to confirm, then sign in.');
+    else if(kind==='reset')toast('Password reset email sent if the account exists.');
+    else toast('Signed in');
+  }catch(e){toast(e.message||'Account action failed');}
+}
+async function renderMemoryList(){
+  const box=$('#memoryList');if(!box)return;box.innerHTML='';
+  if(!accountUser){box.textContent='Sign in to use cloud memory.';return;}
+  if(!memories.length){box.innerHTML='<div class="key-empty">No saved memories yet.</div>';return;}
+  for(const item of memories){
+    const row=document.createElement('div');row.className='plug-item';
+    const label=document.createElement('div');label.className='plug-item-main';label.textContent=item.text||'';
+    const del=document.createElement('button');del.className='mini-btn danger';del.textContent='Delete';
+    del.onclick=()=>{memories=memories.filter(x=>x.id!==item.id);renderMemoryList();queueCloudSync();};
+    row.append(label,del);box.append(row);
+  }
+}
+$('#accountBtn').onclick=()=>{renderAccount();$('#accountModal').classList.add('show');};
+$('#closeAccount').onclick=()=>$('#accountModal').classList.remove('show');
+$('#signUpBtn').onclick=()=>authAction('signup');
+$('#signInBtn').onclick=()=>authAction('signin');
+$('#resetPasswordBtn').onclick=()=>authAction('reset');
+$('#signOutBtn').onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)toast(error.message);};
+$('#memoryBtn').onclick=()=>{renderMemoryList();$('#memoryModal').classList.add('show');};
+$('#closeMemory').onclick=()=>$('#memoryModal').classList.remove('show');
+$('#addMemoryBtn').onclick=()=>{const value=$('#memoryInput').value.trim();if(!value)return toast('Write a memory first');memories.unshift({id:uuid(),text:value,created_at:new Date().toISOString()});$('#memoryInput').value='';renderMemoryList();queueCloudSync();toast('Memory saved');};
+if(supabaseClient){
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+    accountUser=session?.user||null;renderAccount();
+    if(accountUser){setTimeout(()=>pullCloudWorkspace(),0);}else{memories=[];}
+  });
+  supabaseClient.auth.getSession().then(({data})=>{accountUser=data.session?.user||null;renderAccount();if(accountUser)pullCloudWorkspace();});
+}
 
 // === Background resilience: Service Worker + Wake Lock + Notifications ===
 let wakeSentinel=null;
