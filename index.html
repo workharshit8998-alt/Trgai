@@ -397,7 +397,75 @@ async function*geminiStream(key,model,messages,system){const contents=messages.m
 async function*providerStream(pid,keyObj,model,messages,system){if(pid==='anthropic')return yield*anthropicStream(keyObj.value,model,messages,system);if(pid==='gemini')return yield*geminiStream(keyObj.value,model,messages,system);const base=getBaseUrl(pid);if(!base)throw Object.assign(new Error('Missing base URL'),{status:0});return yield*openaiStream(base,keyObj.value,model,messages,system);}
 async function*streamChat(messages,baseSystem){const[primaryProv,primaryModel]=splitModelId(state.activeModel);const order=[primaryProv,...allProviderIds().filter(p=>p!==primaryProv&&getProviderObj(p)?.enabled)];let lastErr;let anyKeys=false;for(const pid of order){const keys=availableKeys(pid);if(!keys.length)continue;anyKeys=true;const modelForThis=pid===primaryProv?primaryModel:defaultModelFor(pid);if(!modelForThis)continue;const isSwitch=pid!==primaryProv;const system=isSwitch?baseSystem+`\n\n[Handoff] You are continuing a conversation previously handled by ${getProviderLabel(primaryProv)}. The full history is above. Maintain continuity and tone; do not mention this handoff unless asked.`:baseSystem;for(const key of keys){yield{type:'trying',provider:pid,model:modelForThis};try{let first=true;for await(const chunk of providerStream(pid,key,modelForThis,messages,system)){if(activeAbort?.signal?.aborted)return;if(first){first=false;yield{type:'start',provider:pid,key,model:modelForThis,switchedFrom:isSwitch?primaryProv:null};}yield{type:'delta',text:chunk};}if(first){throw Object.assign(new Error('Empty stream received from provider'),{status:0});}key.lastUsed=Date.now();key.status='active';key.lastError='';saveState();renderModelButton();return;}catch(err){if(activeAbort?.signal?.aborted)throw err;lastErr=err;recordKeyError(pid,key,err);yield{type:'key-failed',provider:pid,key,error:err.message,status:err.status};}}}let _em=lastErr?.message||'All providers failed';if(lastErr?.body){try{const _j=JSON.parse(lastErr.body);_em=(_j.error?.message||_j.error||_j.message||_em);}catch{_em+=': '+String(lastErr.body).slice(0,200);}}yield{type:'error',message:anyKeys?String(_em).slice(0,260):'No API keys configured',noKeys:!anyKeys};}
 
-function renderModelMenu(){const menu=$('#modelMenu');menu.innerHTML='';let firstValid=null;for(const pid of allProviderIds()){const p=getProviderObj(pid);if(!p||!p.enabled)continue;const label=getProviderLabel(pid);const isC=isCustomPid(pid);const models=Array.isArray(p.verifiedModels)?p.verifiedModels:[];if(!models.length)continue;const activeKeys=(p.keys||[]).filter(k=>k.status==='active').length;const totalKeys=(p.keys||[]).length;const group=document.createElement('div');group.className='menu-group';group.textContent=`${label} · ${activeKeys}/${totalKeys} key${totalKeys!==1?'s':''}`;menu.append(group);for(const m of models){const full=pid+':'+m.id;if(!firstValid)firstValid=full;const btn=document.createElement('button');btn.innerHTML=`${escHtml(m.label)}<small>${escHtml(m.note||'')}</small>`;btn.onclick=()=>{selectModel(full);};if(full===state.activeModel)btn.style.background='#ffffff0e';menu.append(btn);}}const[pid,mid]=splitModelId(state.activeModel);const cp=isCustomPid(pid)?getProviderObj(pid):null;const def=PROVIDER_DEFS[pid];const availableModels=Array.isArray(getProviderObj(pid)?.verifiedModels)?getProviderObj(pid).verifiedModels:[];const m=cp?(cp.model?{label:mid}:null):(availableModels.find(x=>x.id===mid)||null);if(!m){if(firstValid){state.activeModel=firstValid;saveState();}}renderModelButton();}
+function renderModelMenu(){
+  const menu=$('#modelMenu');
+  if(!menu)return;
+  menu.innerHTML='';
+  let firstValid=null,providerCount=0,modelCount=0;
+  for(const pid of allProviderIds()){
+    const p=getProviderObj(pid);
+    if(!p||!p.enabled)continue;
+    providerCount++;
+    const label=getProviderLabel(pid);
+    const models=Array.isArray(p.verifiedModels)?p.verifiedModels:[];
+    const keyCount=(p.keys||[]).filter(k=>k.value).length;
+    const group=document.createElement('div');
+    group.className='menu-group';
+    group.textContent=label;
+    menu.append(group);
+    for(const m of models){
+      if(!m||!m.id)continue;
+      modelCount++;
+      const full=pid+':'+m.id;
+      if(!firstValid)firstValid=full;
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='model-option';
+      btn.innerHTML=escHtml(m.label||m.id)+'<small>'+escHtml(m.note||'Verified model')+'</small>';
+      if(full===state.activeModel)btn.classList.add('selected');
+      btn.onclick=()=>selectModel(full);
+      menu.append(btn);
+    }
+    if(!models.length){
+      const empty=document.createElement('div');
+      empty.className='key-empty';
+      empty.style.cssText='padding:9px 11px;white-space:normal;line-height:1.4';
+      empty.textContent=keyCount?'No working models verified yet.':'Add an API key in Settings first.';
+      menu.append(empty);
+      const action=document.createElement('button');
+      action.type='button';
+      action.className='model-option';
+      action.textContent=keyCount?'↻ Find & test models':'⚙ Open provider settings';
+      action.onclick=async()=>{
+        if(!keyCount){menu.classList.remove('open');$('#settingsBtn').click();return;}
+        action.disabled=true;action.textContent='Checking model access…';
+        try{
+          const count=await discoverWorkingModels(pid,p);
+          toast(count+' working model(s) found');
+          renderModelMenu();
+        }catch(e){toast('Model check failed: '+(e.message||'Unknown error'));}
+        finally{action.disabled=false;}
+      };
+      menu.append(action);
+    }
+  }
+  if(!providerCount){
+    const empty=document.createElement('div');
+    empty.className='key-empty';
+    empty.style.cssText='padding:12px;white-space:normal;line-height:1.45';
+    empty.textContent='No enabled AI providers. Add an API key in Settings to load working models.';
+    menu.append(empty);
+    const open=document.createElement('button');
+    open.type='button';open.className='model-option';open.textContent='⚙ Open Settings';
+    open.onclick=()=>{menu.classList.remove('open');$('#settingsBtn').click();};
+    menu.append(open);
+  }
+  const[pid,mid]=splitModelId(state.activeModel);
+  const active=getProviderObj(pid);
+  const valid=active?.enabled&&Array.isArray(active.verifiedModels)&&active.verifiedModels.some(m=>m.id===mid);
+  if(!valid&&firstValid){state.activeModel=firstValid;saveState();}
+  renderModelButton();
+}
 function renderModelButton(){const[pid,mid]=splitModelId(state.activeModel);const cp=isCustomPid(pid)?getProviderObj(pid):null;const def=PROVIDER_DEFS[pid];const availableModels=Array.isArray(getProviderObj(pid)?.verifiedModels)?getProviderObj(pid).verifiedModels:[];const m=cp?(cp.model?{label:mid}:null):(availableModels.find(x=>x.id===mid)||null);$('#modelName').textContent=m?`${getProviderLabel(pid)} · ${m.label}`:'Select model';const keys=availableKeys(pid);const dot=$('#modelDot');if(keys.length){dot.style.background='var(--accent2)';dot.style.boxShadow='0 0 10px var(--accent2)';}else{dot.style.background='#ff6b6b';dot.style.boxShadow='0 0 10px #ff6b6b';}}
 function selectModel(full){state.activeModel=full;saveState();$('#modelMenu').classList.remove('open');renderModelMenu();}
 $('#modelBtn').onclick=()=>{renderModelMenu();$('#modelMenu').classList.toggle('open');};
