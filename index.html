@@ -407,7 +407,7 @@ async function smartFetch(url,options={}){
         const pr=await fetch('/api/chat',{
           method:'POST',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({url,method:options.method||'POST',headers:options.headers||{},body:options.body}),
+          body:JSON.stringify({url,method:options.method||'GET',headers:options.headers||{},body:options.body}),
           signal
         });
         if(pr.status!==404 && pr.status!==405) return pr;
