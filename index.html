@@ -799,7 +799,7 @@ async function discoverWorkingModels(pid,p){
     const res=await smartFetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(key),{timeoutMs:20000});
     const data=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error(data?.error?.message||('Model list HTTP '+res.status));
-    candidates=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>({id:String(m.name||'').replace(/^models\\//,''),label:m.displayName||m.name,note:'Verified with your Gemini key'})).filter(m=>m.id);
+    candidates=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>({id:String(m.name||'').replace(/^models\//,''),label:m.displayName||m.name,note:'Verified with your Gemini key'})).filter(m=>m.id);
   }else if(pid==='anthropic'){
     const res=await smartFetch('https://api.anthropic.com/v1/models?limit=100',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},timeoutMs:20000});
     const data=await res.json().catch(()=>({}));
