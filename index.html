@@ -926,7 +926,7 @@ function renderProviderCard(pid,p,meta){
     head.append(rm);
   }
   section.append(head);
-  if(pid==='hermes-agent'){const note=document.createElement('div');note.className='key-empty';note.style.cssText='white-space:normal;line-height:1.5;margin:8px 0';note.textContent='Hermes is connected through a secure Vercel server-side proxy. Set HERMES_API_URL and HERMES_API_KEY in Vercel Project Settings → Environment Variables. The real API key is never stored in this browser. This connector can invoke tools enabled on your Hermes server, so only connect a server you control.';section.append(note);}
+  if(pid==='hermes-agent'){const note=document.createElement('div');note.className='key-empty';note.style.cssText='white-space:normal;line-height:1.5;margin:8px 0';note.textContent='Hermes runs on your Render server. Enter its HTTPS API URL and API_SERVER_KEY below. The API key is stored in this browser's localStorage, so only connect your own Hermes server and keep access to this browser private. This connector can invoke the tools enabled on that server.';section.append(note);}
   const modelTools=document.createElement('div');modelTools.className='field';
   const fetchModels=document.createElement('button');fetchModels.className='mini-btn';fetchModels.textContent='↻ Find & test working models';
   fetchModels.onclick=async()=>{
@@ -946,7 +946,7 @@ function renderProviderCard(pid,p,meta){
     f0.append(l0,in0);section.append(f0);
     const f1=document.createElement('div');f1.className='field';
     const l1=document.createElement('label');l1.textContent='Base URL';
-    const in1=document.createElement('input');in1.placeholder=pid==='hermes-agent'?'/api/hermes/v1':'https://openrouter.ai/api/v1';in1.value=p.baseUrl||'';if(pid==='hermes-agent'){in1.value='/api/hermes/v1';in1.readOnly=true;}
+    const in1=document.createElement('input');in1.placeholder=pid==='hermes-agent'?'https://hermes-asi5.onrender.com/agent-api/v1':'https://openrouter.ai/api/v1';in1.value=p.baseUrl||'';
     in1.oninput=e=>{p.baseUrl=normalizeBaseUrl(e.target.value);saveState();};
     f1.append(l1,in1);section.append(f1);
     const f2=document.createElement('div');f2.className='field';
@@ -980,7 +980,6 @@ function renderProviderCard(pid,p,meta){
     row.append(lbl,badge,testBtn,delBtn);keyList.append(row);
     if(k.lastError){const er=document.createElement('div');er.className='key-err';er.textContent=k.lastError;keyList.append(er);}
   }
-  if(pid!=='hermes-agent'){
   section.append(keyList);
   const add=document.createElement('div');add.className='key-add';
   const ta=document.createElement('textarea');ta.rows=1;ta.dataset.provider=pid;ta.placeholder=(meta.keyPlaceholder||'API key')+' — paste one or more keys, one per line';
@@ -989,7 +988,6 @@ function renderProviderCard(pid,p,meta){
   addBtn.onclick=addKeys;
   ta.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();addKeys();}};
   add.append(ta,addBtn);section.append(add);
-  }
   if(meta.keyUrl){const a=document.createElement('a');a.href=meta.keyUrl;a.target='_blank';a.rel='noopener';a.className='key-link';a.textContent='Get a key ↗';section.append(a);}
   return section;
 }
@@ -1041,12 +1039,11 @@ $('#addCustomBtn').onclick=()=>{
 };
 $('#addHermesBtn').onclick=()=>{
   let p=state.customProviders.find(c=>c.id==='hermes-agent');
-  if(!p){p={id:'hermes-agent',label:'Hermes Agent',enabled:true,baseUrl:'/api/hermes/v1',model:'hermes-agent',keys:[],verifiedModels:[]};state.customProviders.push(p);}
-  p.baseUrl='/api/hermes/v1';p.enabled=true;
-  p.keys=[{id:'hermes-server-managed',value:'server-managed',status:'active',cooldownUntil:0,lastError:'',lastUsed:0}];
+  if(!p){p={id:'hermes-agent',label:'Hermes Agent',enabled:true,baseUrl:'https://hermes-asi5.onrender.com/agent-api/v1',model:'hermes-agent',keys:[],verifiedModels:[]};state.customProviders.push(p);}
+  p.baseUrl='https://hermes-asi5.onrender.com/agent-api/v1';p.enabled=true;
   saveState();renderProviders();
   setTimeout(()=>{const m=$('#settingsModal .modal');if(m)m.scrollTop=m.scrollHeight;},50);
-  toast('Hermes connector ready — configure its secret in Vercel');
+  toast('Hermes connector added — add your API_SERVER_KEY');
 };
 $('#addOpenRouterBtn').onclick=()=>{
   const id='c_'+uuid().slice(0,8);
@@ -1058,7 +1055,7 @@ $('#addOpenRouterBtn').onclick=()=>{
 $('#agentModeBtn').onclick=async()=>{
   let p=state.customProviders.find(c=>c.id==='hermes-agent');
   if(!p){$('#addHermesBtn').click();$('#settingsModal').classList.add('show');return;}
-  if(!p.baseUrl||!(p.keys||[]).some(k=>k.value)){ $('#settingsBtn').click();toast('Add the Hermes server-side settings in Vercel first');return; }
+  if(!p.baseUrl||!(p.keys||[]).some(k=>k.value)){ $('#settingsBtn').click();toast('Add your Hermes server URL and API key first');return; }
   const b=$('#agentModeBtn');b.disabled=true;b.textContent='Connecting…';
   try{
     if(!p.verifiedModels?.length)await discoverWorkingModels('hermes-agent',p);
