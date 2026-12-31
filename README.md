@@ -40,4 +40,17 @@ Create an Upstash Redis database and a QStash token, then add:
 - `TASK_WORKER_SECRET` — long random secret used to authenticate worker deliveries.
 - `APP_URL` — deployed origin, e.g. `https://trgai.vercel.app` (no trailing slash).
 
-Redeploy after adding the variables. Background mode currently supports DeepSeek, OpenAI, and custom OpenAI-compatible providers. Anthropic and Gemini are not yet supported by the background worker. Provider keys are encrypted before being stored in Redis and removed from task records after completion or failure. This first version provides task polling inside the app; reliable push notifications are a separate follow-up.
+Redeploy after adding the variables. Background mode currently supports Gemini, DeepSeek, OpenAI, and custom OpenAI-compatible providers. Anthropic is not yet supported by the background worker. Provider keys are encrypted before being stored in Redis and removed from task records after completion or failure. This first version provides task polling inside the app; reliable push notifications are a separate follow-up.
+
+
+## Account, profile, memory and integrations
+
+- **Profile settings:** signed-in users can edit their display name in Account.
+- **Memory:** add, edit and delete saved memory items from the Memory panel.
+- **Cloud & Memory plugin:** shows whether Supabase cloud workspace sync is connected and opens account settings.
+- **GitHub plugin:** connect a fine-grained personal access token, browse repositories and folders, attach source files to a chat, switch branches, refresh repository files, and commit generated file cards to the selected repository.
+- **Vercel plugin:** inspect recent deployments using a Vercel API token.
+- **Web Search plugin:** enable Tavily search and add results to chat context.
+- **AI providers:** add multiple provider keys and custom OpenAI-compatible providers in Settings.
+
+GitHub and Vercel tokens, plus model-provider API keys, remain in browser local storage and are excluded from Supabase cloud sync. Do not share these tokens or screenshots containing them. GitHub commits are explicit user-triggered actions from a generated file card; the app does not silently push changes.
