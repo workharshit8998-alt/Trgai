@@ -213,6 +213,7 @@ input,textarea,select{font-size:16px!important}
   <button type="button" class="plug-tab active" data-tab="github">GitHub</button>
   <button type="button" class="plug-tab" data-tab="vercel">Vercel</button>
   <button type="button" class="plug-tab" data-tab="search">Web Search</button>
+  <button type="button" class="plug-tab" data-tab="supabase">Cloud & Memory</button>
 </div>
 <div id="plugBody"></div>
 <div class="modal-actions"><button class="primary" id="closePlugins">Done</button></div>
@@ -1074,6 +1075,10 @@ async function renderPlugins(){
           body.append(list);
         }
       }else{
+        if(!ghItems.length){
+          try{ghItems=await ghFetchJson('https://api.github.com/repos/'+ghRepo+'/contents/'+(ghPath?ghPath.split('/').map(encodeURIComponent).join('/'):'')+'?ref='+encodeURIComponent(ghBranch));}
+          catch(e){const err=document.createElement('div');err.className='key-err';err.textContent='Could not load repository files: '+e.message;body.append(err);}
+        }
         const repoTools=document.createElement('div');repoTools.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';
         const refreshRepos=document.createElement('button');refreshRepos.className='mini-btn';refreshRepos.textContent='↻ Refresh files';
         refreshRepos.onclick=async()=>{refreshRepos.disabled=true;try{ghItems=await ghFetchJson('https://api.github.com/repos/'+ghRepo+'/contents/'+(ghPath?ghPath.split('/').map(encodeURIComponent).join('/'):'')+'?ref='+encodeURIComponent(ghBranch));toast('Repository refreshed');}catch(e){toast('GitHub: '+e.message);}refreshRepos.disabled=false;renderPlugins();};
@@ -1169,6 +1174,13 @@ async function renderPlugins(){
     const saveBtn=document.createElement('button');saveBtn.className='secondary';saveBtn.textContent='Save Web Search Settings';
     saveBtn.onclick=()=>{s.token=sanitizeKey(tokIn.value);s.enabled=!!cb.checked;saveState();updateSearchToggle();toast('Web Search settings saved');};
     body.append(f,cbRow,saveBtn);
+  }else if(plugTab==='supabase'){
+    const card=document.createElement('div');card.className='provider-section';
+    const signed=!!accountUser;
+    card.innerHTML='<div class="provider-head"><b>Supabase Cloud Workspace</b><span class="plug-badge '+(signed?'ready':'building')+'">'+(signed?'Connected':'Sign in required')+'</span></div><div class="plug-item-sub" style="margin-top:7px;white-space:normal">Account authentication, profile settings, chat history and editable memories sync to your private workspace. API keys and GitHub/Vercel tokens stay on this device and are excluded from cloud sync.</div>';
+    const action=document.createElement('button');action.className='secondary';action.style.marginTop='10px';action.textContent=signed?'Open account & memory':'Sign in / create account';
+    action.onclick=()=>{$('#pluginsModal').classList.remove('show');renderAccount();$('#accountModal').classList.add('show');};
+    card.append(action);body.append(card);
   }
 }
 
