@@ -54,3 +54,17 @@ Redeploy after adding the variables. Background mode currently supports Gemini, 
 - **AI providers:** add multiple provider keys and custom OpenAI-compatible providers in Settings.
 
 GitHub and Vercel tokens, plus model-provider API keys, remain in browser local storage and are excluded from Supabase cloud sync. Do not share these tokens or screenshots containing them. GitHub commits are explicit user-triggered actions from a generated file card; the app does not silently push changes.
+
+## Hermes Agent integration
+
+TRG AI includes an optional **Agent Mode** connector for a separately hosted Nous Research Hermes Agent API server.
+
+1. Host Hermes Agent in a persistent environment; the static Vercel frontend does not run the Hermes runtime.
+2. Enable its OpenAI-compatible API server with `API_SERVER_ENABLED=true` and set a strong private `API_SERVER_KEY`.
+3. Keep the API server behind HTTPS. Configure a narrow `API_SERVER_CORS_ORIGINS` allowlist if connecting directly from a browser; TRG AI can also use its Vercel API proxy.
+4. In TRG AI, open **Settings → Hermes Agent**, enter the server URL ending in `/v1` and the API server key, then save.
+5. Tap **Find & test working models**, or use **Agent Mode** in the top bar to connect and select the Hermes agent model.
+
+The default Hermes model alias is usually `hermes-agent`; use the exact model ID returned by the server's `/models` endpoint if it differs.
+
+**Security:** Hermes can expose powerful tools such as terminal and file operations. Only connect an HTTPS server you own and trust. Protect its API key, restrict access, and do not expose the gateway without authentication. The key is stored in this browser's local provider settings and is excluded from cloud workspace sync.
