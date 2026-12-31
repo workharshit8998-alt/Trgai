@@ -1216,7 +1216,7 @@ async function pullCloudWorkspace(){
       if(Array.isArray(data.chats)){snapshots=data.chats.slice(0,50);saveChatsLocalOnly();renderHistory();}
       if(Array.isArray(data.memories))memories=data.memories;
       renderMemoryList();
-    }else await pushCloudWorkspace();
+    }else{cloudLoading=false;await pushCloudWorkspace();}
   }catch(e){toast('Cloud sync issue: '+e.message);}
   finally{cloudLoading=false;}
 }
