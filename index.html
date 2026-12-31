@@ -816,7 +816,7 @@ function renderProviderCard(pid,p,meta){
         const response=await smartFetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(key));
         const data=await response.json();
         if(!response.ok)throw new Error(data?.error?.message||('HTTP '+response.status));
-        const models=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>({id:String(m.name||'').replace(/^models\\//,''),label:m.displayName||m.name,note:m.description||'Google API model'})).filter(m=>m.id);
+        const models=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>{const id=String(m.name||'');return{id:id.startsWith('models/')?id.slice(7):id,label:m.displayName||m.name,note:m.description||'Google API model'};}).filter(m=>m.id);
         if(!models.length)throw new Error('Google returned no models that support generateContent');
         state.geminiModels=models;saveState();renderModelMenu();toast(models.length+' Gemini models loaded');
       }catch(e){toast('Gemini model list: '+e.message);}
@@ -824,7 +824,7 @@ function renderProviderCard(pid,p,meta){
     };
     const manual=document.createElement('input');manual.placeholder='Or enter a Gemini model ID manually';
     const addManual=document.createElement('button');addManual.className='mini-btn';addManual.textContent='Add model ID';
-    addManual.onclick=()=>{const id=manual.value.trim().replace(/^models\\//,'');if(!id)return toast('Enter a model ID');state.geminiModels=state.geminiModels||[];if(!state.geminiModels.some(m=>m.id===id))state.geminiModels.push({id,label:id,note:'Manual model ID'});saveState();renderModelMenu();manual.value='';toast('Gemini model added');};
+    addManual.onclick=()=>{const rawId=manual.value.trim();const id=rawId.startsWith('models/')?rawId.slice(7):rawId;if(!id)return toast('Enter a model ID');state.geminiModels=state.geminiModels||[];if(!state.geminiModels.some(m=>m.id===id))state.geminiModels.push({id,label:id,note:'Manual model ID'});saveState();renderModelMenu();manual.value='';toast('Gemini model added');};
     modelTools.append(fetchModels,manual,addManual);section.append(modelTools);
   }
   if(meta.isCustom){
