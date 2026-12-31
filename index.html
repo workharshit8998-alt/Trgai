@@ -1097,6 +1097,19 @@ $('#agentModeBtn').onclick=async()=>{
   }catch(e){toast('Hermes connection failed: '+e.message);}
   finally{b.disabled=false;b.textContent='Agent Mode';}
 };
+
+// Global navigation menu handlers (must be initialized on page load, not only after saving Settings).
+const moreMenu=$('#moreMenu'),moreMenuBtn=$('#moreMenuBtn');
+function closeMoreMenu(){moreMenu?.classList.remove('open');moreMenuBtn?.setAttribute('aria-expanded','false');}
+moreMenuBtn?.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  const open=moreMenu?.classList.toggle('open')||false;
+  moreMenuBtn.setAttribute('aria-expanded',String(open));
+});
+moreMenu?.addEventListener('click',e=>{if(e.target.closest('button'))closeMoreMenu();});
+document.addEventListener('click',e=>{if(!e.target.closest('.top-actions'))closeMoreMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMoreMenu();});
+
 $('#cancelSettings').onclick=()=>$('#settingsModal').classList.remove('show');
 $('#saveSettings').onclick=()=>{
   state.appName=$('#appNameInput').value.trim()||'TRG AI';
@@ -1128,12 +1141,6 @@ $('#saveSettings').onclick=()=>{
     }
   });
   for(const cp of state.customProviders){if(cp.baseUrl)cp.baseUrl=normalizeBaseUrl(cp.baseUrl);}
-  const moreMenu=$('#moreMenu'),moreMenuBtn=$('#moreMenuBtn');
-function closeMoreMenu(){moreMenu?.classList.remove('open');moreMenuBtn?.setAttribute('aria-expanded','false');}
-moreMenuBtn?.addEventListener('click',e=>{e.stopPropagation();const open=moreMenu.classList.toggle('open');moreMenuBtn.setAttribute('aria-expanded',String(open));});
-moreMenu?.addEventListener('click',e=>{if(e.target.closest('button'))closeMoreMenu();});
-document.addEventListener('click',e=>{if(!e.target.closest('.top-actions'))closeMoreMenu();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMoreMenu();});
 applyTheme();saveState();renderModelMenu();
   $('#settingsModal').classList.remove('show');
   toast(added?('Settings saved + '+added+' key(s) added'):'Settings saved');
