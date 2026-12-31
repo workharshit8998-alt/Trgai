@@ -50,8 +50,18 @@ input,textarea,select{font-size:16px!important}
 .menu button:hover{background:#ffffff0b}
 .menu small{display:block;color:var(--muted);font-size:10px}
 .menu-group{font-size:10px;color:#8a92a8;font-weight:800;letter-spacing:1px;padding:8px 10px 4px;text-transform:uppercase}
-.top-actions{display:flex;gap:7px}
-.icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#121622;color:#b7bed0}
+.top-actions{display:flex;align-items:center;gap:7px;position:relative}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:#121622;color:#d6d9e8}
+.more-trigger{font-size:25px;line-height:1;font-weight:800;display:grid;place-items:center}
+.more-menu{display:none;position:absolute;right:0;top:48px;width:min(285px,calc(100vw - 24px));padding:8px;background:#171b29;border:1px solid #34394d;border-radius:15px;box-shadow:0 20px 70px #000b;z-index:12}
+.more-menu.open{display:block}
+.more-menu-title{padding:7px 10px 9px;color:#8f97ac;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+.more-item{width:100%;display:flex;align-items:center;gap:11px;padding:10px;border:0;border-radius:9px;background:transparent;text-align:left;color:#e9ebf5}
+.more-item:hover,.more-item:focus-visible{background:#ffffff0c;outline:none}
+.more-item>span:first-child{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#242039;color:#c9beff;font-size:15px}
+.more-item b{display:block;font-size:12px;font-weight:650}
+.more-item small{display:block;color:var(--muted);font-size:10px;margin-top:1px}
+.more-divider{height:1px;background:var(--line);margin:5px 4px}
 .mobile-menu{display:none}
 .chat{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:25px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .chat-inner{max-width:820px;margin:auto;min-height:100%;display:flex;flex-direction:column}
@@ -183,14 +193,14 @@ input,textarea,select{font-size:16px!important}
 .suggestion:nth-child(n+3){display:none}
 .composer-area{padding:7px 9px calc(12px + env(safe-area-inset-bottom,0px))}
 .model-btn{padding:8px}
-.top-actions .icon-btn:first-child{display:none}
+
 }
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar"><div class="brand"><div class="logo">T</div><div><strong id="brandName">TRG AI</strong><small>Intelligence, simplified</small></div></div><button class="newchat" id="newChat">＋ &nbsp; New conversation</button><div class="side-label">RECENT CHATS</div><div class="history" id="history"></div><div class="side-bottom"><div class="profile"><div class="avatar">T</div><div><b style="font-size:12px">TRG Workspace</b><small>Keys stored locally</small></div></div></div></aside>
-<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuToggle">☰</button><div class="mobile-brand">TRG AI</div><div class="model-wrap"><button class="model-btn" id="modelBtn"><span class="dot" id="modelDot"></span><span id="modelName">Select model</span>⌄</button><div class="menu" id="modelMenu"></div></div><button class="soft-btn" id="agentModeBtn" title="Connect to your Hermes Agent">Agent Mode</button></div><div class="top-actions"><button class="icon-btn" id="bgTasksBtn" title="Background tasks">◷</button><button class="icon-btn" id="exportChat" title="Download chat">⇩</button><button class="icon-btn" id="installBtn" title="Install app" style="display:none">⬇</button><button class="icon-btn" id="accountBtn" title="Account, cloud sync and memory">👤</button><button class="icon-btn" id="pluginsBtn" title="Plugins (GitHub, Vercel, Search)">🧩</button><button class="icon-btn" id="settingsBtn" title="Settings & API keys">⚙</button></div></header>
+<main class="main"><header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuToggle">☰</button><div class="mobile-brand">TRG AI</div><div class="model-wrap"><button class="model-btn" id="modelBtn"><span class="dot" id="modelDot"></span><span id="modelName">Select model</span>⌄</button><div class="menu" id="modelMenu"></div></div><button class="soft-btn" id="agentModeBtn" title="Connect to your Hermes Agent">Agent Mode</button></div><div class="top-actions"><button class="icon-btn more-trigger" id="moreMenuBtn" aria-label="More navigation" aria-expanded="false" title="More">⋮</button><div class="more-menu" id="moreMenu" role="menu"><div class="more-menu-title">Workspace</div><button class="more-item" id="bgTasksBtn" role="menuitem"><span>◷</span><span><b>Background tasks</b><small>View running and scheduled work</small></span></button><button class="more-item" id="exportChat" role="menuitem"><span>⇩</span><span><b>Export chat</b><small>Download this conversation</small></span></button><button class="more-item" id="installBtn" role="menuitem" style="display:none"><span>⬇</span><span><b>Install app</b><small>Add TRG AI to your device</small></span></button><div class="more-divider"></div><button class="more-item" id="accountBtn" role="menuitem"><span>👤</span><span><b>Account & memory</b><small>Profile and cloud sync</small></span></button><button class="more-item" id="pluginsBtn" role="menuitem"><span>🧩</span><span><b>Plugins</b><small>GitHub, Vercel and search</small></span></button><button class="more-item" id="settingsBtn" role="menuitem"><span>⚙</span><span><b>Settings</b><small>Providers, models and API keys</small></span></button></div></div></header>
 <section class="chat" id="chat"><div class="chat-inner"><div class="welcome" id="welcome"><div class="orb">✦</div><h1>What can I help you <span>create?</span></h1><p>Bring your own API keys. Automatic failover across providers.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me build a modern website from scratch."><b>⌘ &nbsp; Build a website</b><small>Create a polished web experience</small></button><button class="suggestion" data-prompt="Help me debug this JavaScript code."><b>⚡ &nbsp; Debug my code</b><small>Find issues and suggest fixes</small></button><button class="suggestion" data-prompt="Give me five creative app ideas I can build."><b>✧ &nbsp; Explore ideas</b><small>Turn a thought into a project</small></button><button class="suggestion" data-prompt="Explain a difficult topic in simple steps."><b>◈ &nbsp; Learn something</b><small>Clear explanations, step by step</small></button></div></div><div class="messages" id="messages"></div></div></section>
 <div class="composer-area"><div class="composer"><div class="attach-preview" id="attachPreview"></div><textarea id="prompt" rows="1" placeholder="Message TRG AI…"></textarea><div class="compose-bottom"><div class="tools"><button class="tool-btn" id="attachBtn" title="Attach files">＋ Attach</button><button class="tool-btn" id="makeFileBtn" title="Create a downloadable demo file">▤ Create file</button><button class="tool-btn" id="webSearchToggle" title="Toggle live web search (requires Tavily key in Plugins)" style="display:none">🌐 Search</button></div><button class="send" id="sendBtn">↑</button></div></div><div class="disclaimer">Keys stay in this browser · Responses stream from your chosen provider · Auto-failover on rate limits</div></div></main></div>
 <input type="file" id="fileInput" multiple hidden><div class="drop-overlay" id="dropOverlay">Drop files to attach</div><div class="toast" id="toast"></div>
@@ -1085,7 +1095,13 @@ $('#saveSettings').onclick=()=>{
     }
   });
   for(const cp of state.customProviders){if(cp.baseUrl)cp.baseUrl=normalizeBaseUrl(cp.baseUrl);}
-  applyTheme();saveState();renderModelMenu();
+  const moreMenu=$('#moreMenu'),moreMenuBtn=$('#moreMenuBtn');
+function closeMoreMenu(){moreMenu?.classList.remove('open');moreMenuBtn?.setAttribute('aria-expanded','false');}
+moreMenuBtn?.addEventListener('click',e=>{e.stopPropagation();const open=moreMenu.classList.toggle('open');moreMenuBtn.setAttribute('aria-expanded',String(open));});
+moreMenu?.addEventListener('click',e=>{if(e.target.closest('button'))closeMoreMenu();});
+document.addEventListener('click',e=>{if(!e.target.closest('.top-actions'))closeMoreMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMoreMenu();});
+applyTheme();saveState();renderModelMenu();
   $('#settingsModal').classList.remove('show');
   toast(added?('Settings saved + '+added+' key(s) added'):'Settings saved');
 };
