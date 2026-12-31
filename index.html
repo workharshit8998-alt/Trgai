@@ -926,7 +926,7 @@ function renderProviderCard(pid,p,meta){
     head.append(rm);
   }
   section.append(head);
-  if(pid==='hermes-agent'){const note=document.createElement('div');note.className='key-empty';note.style.cssText='white-space:normal;line-height:1.5;margin:8px 0';note.textContent='Hermes runs on your Render server. Enter its HTTPS API URL and API_SERVER_KEY below. The API key is stored in this browser's localStorage, so only connect your own Hermes server and keep access to this browser private. This connector can invoke the tools enabled on that server.';section.append(note);}
+  if(pid==='hermes-agent'){const note=document.createElement('div');note.className='key-empty';note.style.cssText='white-space:normal;line-height:1.5;margin:8px 0';note.textContent='Hermes runs on your Render server. Enter its HTTPS API URL and API_SERVER_KEY below. The API key is stored in this this browser localStorage, so only connect your own Hermes server and keep access to this browser private. This connector can invoke the tools enabled on that server.';section.append(note);}
   const modelTools=document.createElement('div');modelTools.className='field';
   const fetchModels=document.createElement('button');fetchModels.className='mini-btn';fetchModels.textContent='↻ Find & test working models';
   fetchModels.onclick=async()=>{
