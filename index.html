@@ -397,8 +397,8 @@ async function*geminiStream(key,model,messages,system){const contents=messages.m
 async function*providerStream(pid,keyObj,model,messages,system){if(pid==='anthropic')return yield*anthropicStream(keyObj.value,model,messages,system);if(pid==='gemini')return yield*geminiStream(keyObj.value,model,messages,system);const base=getBaseUrl(pid);if(!base)throw Object.assign(new Error('Missing base URL'),{status:0});return yield*openaiStream(base,keyObj.value,model,messages,system);}
 async function*streamChat(messages,baseSystem){const[primaryProv,primaryModel]=splitModelId(state.activeModel);const order=[primaryProv,...allProviderIds().filter(p=>p!==primaryProv&&getProviderObj(p)?.enabled)];let lastErr;let anyKeys=false;for(const pid of order){const keys=availableKeys(pid);if(!keys.length)continue;anyKeys=true;const modelForThis=pid===primaryProv?primaryModel:defaultModelFor(pid);if(!modelForThis)continue;const isSwitch=pid!==primaryProv;const system=isSwitch?baseSystem+`\n\n[Handoff] You are continuing a conversation previously handled by ${getProviderLabel(primaryProv)}. The full history is above. Maintain continuity and tone; do not mention this handoff unless asked.`:baseSystem;for(const key of keys){yield{type:'trying',provider:pid,model:modelForThis};try{let first=true;for await(const chunk of providerStream(pid,key,modelForThis,messages,system)){if(activeAbort?.signal?.aborted)return;if(first){first=false;yield{type:'start',provider:pid,key,model:modelForThis,switchedFrom:isSwitch?primaryProv:null};}yield{type:'delta',text:chunk};}if(first){throw Object.assign(new Error('Empty stream received from provider'),{status:0});}key.lastUsed=Date.now();key.status='active';key.lastError='';saveState();renderModelButton();return;}catch(err){if(activeAbort?.signal?.aborted)throw err;lastErr=err;recordKeyError(pid,key,err);yield{type:'key-failed',provider:pid,key,error:err.message,status:err.status};}}}let _em=lastErr?.message||'All providers failed';if(lastErr?.body){try{const _j=JSON.parse(lastErr.body);_em=(_j.error?.message||_j.error||_j.message||_em);}catch{_em+=': '+String(lastErr.body).slice(0,200);}}yield{type:'error',message:anyKeys?String(_em).slice(0,260):'No API keys configured',noKeys:!anyKeys};}
 
-function renderModelMenu(){const menu=$('#modelMenu');menu.innerHTML='';let firstValid=null;for(const pid of allProviderIds()){const p=getProviderObj(pid);if(!p||!p.enabled)continue;const label=getProviderLabel(pid);const isC=isCustomPid(pid);const models=isC?(p.model?[{id:p.model,label:p.model,note:p.baseUrl||'Custom endpoint'}]:[]):(pid==='gemini'&&state.geminiModels?.length?state.geminiModels:(PROVIDER_DEFS[pid]?.models||[]));if(!models.length)continue;const activeKeys=(p.keys||[]).filter(k=>k.status==='active').length;const totalKeys=(p.keys||[]).length;const group=document.createElement('div');group.className='menu-group';group.textContent=`${label} · ${activeKeys}/${totalKeys} key${totalKeys!==1?'s':''}`;menu.append(group);for(const m of models){const full=pid+':'+m.id;if(!firstValid)firstValid=full;const btn=document.createElement('button');btn.innerHTML=`${escHtml(m.label)}<small>${escHtml(m.note||'')}</small>`;btn.onclick=()=>{selectModel(full);};if(full===state.activeModel)btn.style.background='#ffffff0e';menu.append(btn);}}const[pid,mid]=splitModelId(state.activeModel);const cp=isCustomPid(pid)?getProviderObj(pid):null;const def=PROVIDER_DEFS[pid];const availableModels=pid==='gemini'&&state.geminiModels?.length?state.geminiModels:(def?.models||[]);const m=cp?(cp.model?{label:mid}:null):(availableModels.find(x=>x.id===mid)||null);if(!m){if(firstValid){state.activeModel=firstValid;saveState();}}renderModelButton();}
-function renderModelButton(){const[pid,mid]=splitModelId(state.activeModel);const cp=isCustomPid(pid)?getProviderObj(pid):null;const def=PROVIDER_DEFS[pid];const availableModels=pid==='gemini'&&state.geminiModels?.length?state.geminiModels:(def?.models||[]);const m=cp?(cp.model?{label:mid}:null):(availableModels.find(x=>x.id===mid)||null);$('#modelName').textContent=m?`${getProviderLabel(pid)} · ${m.label}`:'Select model';const keys=availableKeys(pid);const dot=$('#modelDot');if(keys.length){dot.style.background='var(--accent2)';dot.style.boxShadow='0 0 10px var(--accent2)';}else{dot.style.background='#ff6b6b';dot.style.boxShadow='0 0 10px #ff6b6b';}}
+function renderModelMenu(){const menu=$('#modelMenu');menu.innerHTML='';let firstValid=null;for(const pid of allProviderIds()){const p=getProviderObj(pid);if(!p||!p.enabled)continue;const label=getProviderLabel(pid);const isC=isCustomPid(pid);const models=Array.isArray(p.verifiedModels)?p.verifiedModels:[];if(!models.length)continue;const activeKeys=(p.keys||[]).filter(k=>k.status==='active').length;const totalKeys=(p.keys||[]).length;const group=document.createElement('div');group.className='menu-group';group.textContent=`${label} · ${activeKeys}/${totalKeys} key${totalKeys!==1?'s':''}`;menu.append(group);for(const m of models){const full=pid+':'+m.id;if(!firstValid)firstValid=full;const btn=document.createElement('button');btn.innerHTML=`${escHtml(m.label)}<small>${escHtml(m.note||'')}</small>`;btn.onclick=()=>{selectModel(full);};if(full===state.activeModel)btn.style.background='#ffffff0e';menu.append(btn);}}const[pid,mid]=splitModelId(state.activeModel);const cp=isCustomPid(pid)?getProviderObj(pid):null;const def=PROVIDER_DEFS[pid];const availableModels=Array.isArray(getProviderObj(pid)?.verifiedModels)?getProviderObj(pid).verifiedModels:[];const m=cp?(cp.model?{label:mid}:null):(availableModels.find(x=>x.id===mid)||null);if(!m){if(firstValid){state.activeModel=firstValid;saveState();}}renderModelButton();}
+function renderModelButton(){const[pid,mid]=splitModelId(state.activeModel);const cp=isCustomPid(pid)?getProviderObj(pid):null;const def=PROVIDER_DEFS[pid];const availableModels=Array.isArray(getProviderObj(pid)?.verifiedModels)?getProviderObj(pid).verifiedModels:[];const m=cp?(cp.model?{label:mid}:null):(availableModels.find(x=>x.id===mid)||null);$('#modelName').textContent=m?`${getProviderLabel(pid)} · ${m.label}`:'Select model';const keys=availableKeys(pid);const dot=$('#modelDot');if(keys.length){dot.style.background='var(--accent2)';dot.style.boxShadow='0 0 10px var(--accent2)';}else{dot.style.background='#ff6b6b';dot.style.boxShadow='0 0 10px #ff6b6b';}}
 function selectModel(full){state.activeModel=full;saveState();$('#modelMenu').classList.remove('open');renderModelMenu();}
 $('#modelBtn').onclick=()=>{renderModelMenu();$('#modelMenu').classList.toggle('open');};
 document.addEventListener('click',e=>{if(!e.target.closest('.model-wrap'))$('#modelMenu').classList.remove('open');});
@@ -790,6 +790,47 @@ $('#exportChat').onclick=async()=>{
   toast('Chat transcript downloaded');
 };
 
+async function discoverWorkingModels(pid,p){
+  const keyObj=availableKeys(pid)[0]||(p.keys||[])[0];
+  if(!keyObj?.value)throw new Error('Add an API key first');
+  const key=sanitizeKey(keyObj.value);
+  let candidates=[];
+  if(pid==='gemini'){
+    const res=await smartFetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(key),{timeoutMs:20000});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data?.error?.message||('Model list HTTP '+res.status));
+    candidates=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>({id:String(m.name||'').replace(/^models\\//,''),label:m.displayName||m.name,note:'Verified with your Gemini key'})).filter(m=>m.id);
+  }else if(pid==='anthropic'){
+    const res=await smartFetch('https://api.anthropic.com/v1/models?limit=100',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},timeoutMs:20000});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data?.error?.message||('Model list HTTP '+res.status));
+    candidates=(data.data||[]).map(m=>({id:m.id,label:m.display_name||m.id,note:'Verified with your Claude key'})).filter(m=>m.id);
+  }else{
+    const base=getBaseUrl(pid);
+    if(!base)throw new Error('Set a provider base URL first');
+    const res=await smartFetch(base+'/models',{headers:{'Authorization':'Bearer '+key},timeoutMs:20000});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data?.error?.message||data?.message||('Model list HTTP '+res.status));
+    candidates=(data.data||data.models||[]).map(m=>{const id=typeof m==='string'?m:m.id;return{id,label:(typeof m==='object'&&(m.name||m.id))||id,note:'Verified with provider API'};}).filter(m=>m.id);
+  }
+  const verified=[];
+  for(const model of candidates.slice(0,30)){
+    try{
+      let res;
+      if(pid==='gemini'){
+        res=await smartFetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model.id)+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Reply OK'}]}],generationConfig:{maxOutputTokens:1,temperature:0}}),timeoutMs:12000});
+      }else if(pid==='anthropic'){
+        res=await smartFetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:model.id,max_tokens:1,messages:[{role:'user',content:'OK'}]}),timeoutMs:12000});
+      }else{
+        res=await smartFetch(getBaseUrl(pid)+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:model.id,messages:[{role:'user',content:'OK'}],max_tokens:1,stream:false}),timeoutMs:12000});
+      }
+      if(res.ok)verified.push(model);
+    }catch{}
+  }
+  if(!verified.length)throw new Error('No listed model passed a live generation test. Check key permissions, quota, billing, or endpoint.');
+  p.verifiedModels=verified;p.modelsCheckedAt=Date.now();
+  saveState();renderModelMenu();return verified.length;
+}
 function renderProviderCard(pid,p,meta){
   const section=document.createElement('div');section.className='provider-section';
   const head=document.createElement('div');head.className='provider-head';
@@ -807,28 +848,17 @@ function renderProviderCard(pid,p,meta){
     head.append(rm);
   }
   section.append(head);
-  if(pid==='gemini'){
-    const modelTools=document.createElement('div');modelTools.className='field';
-    const fetchModels=document.createElement('button');fetchModels.className='mini-btn';fetchModels.textContent='↻ Fetch available Gemini models';
-    fetchModels.onclick=async()=>{
-      const key=(p.keys||[]).find(k=>k.value)?.value;
-      if(!key){toast('Add a Gemini API key first');return;}
-      fetchModels.disabled=true;fetchModels.textContent='Loading models…';
-      try{
-        const response=await smartFetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(key));
-        const data=await response.json();
-        if(!response.ok)throw new Error(data?.error?.message||('HTTP '+response.status));
-        const models=(data.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>{const id=String(m.name||'');return{id:id.startsWith('models/')?id.slice(7):id,label:m.displayName||m.name,note:m.description||'Google API model'};}).filter(m=>m.id);
-        if(!models.length)throw new Error('Google returned no models that support generateContent');
-        state.geminiModels=models;saveState();renderModelMenu();toast(models.length+' Gemini models loaded');
-      }catch(e){toast('Gemini model list: '+e.message);}
-      finally{fetchModels.disabled=false;fetchModels.textContent='↻ Fetch available Gemini models';}
-    };
-    const manual=document.createElement('input');manual.placeholder='Or enter a Gemini model ID manually';
-    const addManual=document.createElement('button');addManual.className='mini-btn';addManual.textContent='Add model ID';
-    addManual.onclick=()=>{const rawId=manual.value.trim();const id=rawId.startsWith('models/')?rawId.slice(7):rawId;if(!id)return toast('Enter a model ID');state.geminiModels=state.geminiModels||[];if(!state.geminiModels.some(m=>m.id===id))state.geminiModels.push({id,label:id,note:'Manual model ID'});saveState();renderModelMenu();manual.value='';toast('Gemini model added');};
-    modelTools.append(fetchModels,manual,addManual);section.append(modelTools);
-  }
+  const modelTools=document.createElement('div');modelTools.className='field';
+  const fetchModels=document.createElement('button');fetchModels.className='mini-btn';fetchModels.textContent='↻ Find & test working models';
+  fetchModels.onclick=async()=>{
+    fetchModels.disabled=true;fetchModels.textContent='Checking model access…';
+    try{const count=await discoverWorkingModels(pid,p);toast(count+' working model(s) found');renderProviders();}
+    catch(e){toast('Model check: '+e.message);}
+    finally{fetchModels.disabled=false;fetchModels.textContent='↻ Find & test working models';}
+  };
+  const status=document.createElement('div');status.className='key-empty';
+  status.textContent=p.verifiedModels?.length?(p.verifiedModels.length+' verified model(s) · checked '+new Date(p.modelsCheckedAt||Date.now()).toLocaleString()):'No verified models loaded. Fetching tests real generation access before showing models.';
+  modelTools.append(fetchModels,status);section.append(modelTools);
   if(meta.isCustom){
     const f0=document.createElement('div');f0.className='field';
     const l0=document.createElement('label');l0.textContent='Provider name';
@@ -841,10 +871,22 @@ function renderProviderCard(pid,p,meta){
     in1.oninput=e=>{p.baseUrl=normalizeBaseUrl(e.target.value);saveState();};
     f1.append(l1,in1);section.append(f1);
     const f2=document.createElement('div');f2.className='field';
-    const l2=document.createElement('label');l2.textContent='Model name';
-    const in2=document.createElement('input');in2.placeholder='deepseek/deepseek-v4.1-flash-1017:free';in2.value=p.model||'';
-    in2.oninput=e=>{p.model=e.target.value.trim();saveState();renderModelMenu();};
-    f2.append(l2,in2);section.append(f2);
+    const l2=document.createElement('label');l2.textContent='Optional model ID to test';
+    const in2=document.createElement('input');in2.placeholder='Model ID from your provider';in2.value=p.model||'';
+    in2.oninput=e=>{p.model=e.target.value.trim();saveState();};
+    const verifyOne=document.createElement('button');verifyOne.className='mini-btn';verifyOne.textContent='Test this model';
+    verifyOne.onclick=async()=>{
+      if(!p.model)return toast('Enter a model ID first');
+      const key=(p.keys||[]).find(k=>k.value);if(!key)return toast('Add an API key first');
+      verifyOne.disabled=true;verifyOne.textContent='Testing…';
+      try{
+        const res=await smartFetch(getBaseUrl(pid)+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+sanitizeKey(key.value)},body:JSON.stringify({model:p.model,messages:[{role:'user',content:'OK'}],max_tokens:1}),timeoutMs:15000});
+        if(!res.ok){const b=await res.text();throw new Error('HTTP '+res.status+' '+b.slice(0,160));}
+        p.verifiedModels=[{id:p.model,label:p.model,note:'Live test passed'}];p.modelsCheckedAt=Date.now();saveState();renderModelMenu();toast('Model works and is now available');
+      }catch(e){p.verifiedModels=(p.verifiedModels||[]).filter(m=>m.id!==p.model);saveState();renderModelMenu();toast('Model test failed: '+e.message);}
+      finally{verifyOne.disabled=false;verifyOne.textContent='Test this model';}
+    };
+    f2.append(l2,in2,verifyOne);section.append(f2);
   }
   const keyList=document.createElement('div');keyList.className='key-list';
   if(!p.keys||!p.keys.length){const e=document.createElement('div');e.className='key-empty';e.textContent='No keys yet. Add one below.';keyList.append(e);}
