@@ -195,6 +195,38 @@ input,textarea,select{font-size:16px!important}
 .model-btn{padding:8px}
 
 }
+
+/* Mobile layout refinements: keep the model picker, Agent Mode and menu on-screen. */
+@media(max-width:700px){
+  .topbar{gap:7px;padding-left:9px;padding-right:9px;min-width:0}
+  .top-left{gap:6px;flex:1 1 auto;min-width:0}
+  .mobile-brand{display:none}
+  .mobile-menu{width:36px;height:36px;flex:0 0 36px}
+  .model-wrap{flex:1 1 0;min-width:0}
+  .model-btn{width:100%;max-width:none;min-width:0;justify-content:flex-start;gap:6px;padding:8px 9px}
+  #modelName{flex:1 1 auto;min-width:0;text-align:left}
+  #agentModeBtn{flex:0 0 48px;width:48px;max-width:48px;min-width:48px;justify-content:center;padding:8px 4px;font-size:0;gap:0}
+  #agentModeBtn::before{content:"Agent";font-size:10px;line-height:1}
+  .top-actions{flex:0 0 auto;gap:4px}
+  .more-trigger{width:36px;height:36px;flex:0 0 36px}
+  .menu{width:min(270px,calc(100vw - 24px))}
+  .chat{min-width:0}
+  .chat-inner,.messages,.message,.bubble,.md-body{min-width:0;max-width:100%}
+  .bubble{overflow:hidden}
+  .code-card{max-width:100%;min-width:0}
+  .code-card pre{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .composer{min-width:0}
+  .tools{min-width:0;flex-wrap:wrap}
+  .tool-btn{white-space:nowrap}
+}
+@media(max-width:360px){
+  #agentModeBtn{flex-basis:42px;width:42px;max-width:42px;min-width:42px}
+  .model-btn{padding-left:7px;padding-right:7px}
+  .dot{width:7px;height:7px}
+  .composer-area{padding-left:7px;padding-right:7px}
+  .tool-btn{padding:0 7px;font-size:11px}
+}
+
 </style>
 </head>
 <body>
